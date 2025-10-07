@@ -14,53 +14,55 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
-    private ListView listaSensores;
-    private Button btnActualizar;
-    //administrador de sensores
+
+    private RecyclerView rvSensores;
+    private Button btnSensores;
 
     private SensorManager gestorSensores;
+    private final List<Sensor> sensores = new ArrayList<>();
+    private SensorAdapter adapter;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        listaSensores = findViewById(R.id.listaSensores);
-        btnActualizar = findViewById(R.id.btnActualizar);
+        rvSensores = findViewById(R.id.rvSensores);
+        btnSensores = findViewById(R.id.btnSensores);
 
-        //llamar al servicio de sensores
+        rvSensores.setLayoutManager(new GridLayoutManager(this, 2));
+        rvSensores.setHasFixedSize(true);
+
+        adapter = new SensorAdapter(sensores);
+        rvSensores.setAdapter(adapter);
+
         gestorSensores = (SensorManager) getSystemService(SENSOR_SERVICE);
 
-        //Metodo que carga la lista de sensores del dispositivo
-        cargarSensores();
-
-        btnActualizar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                cargarSensores();
-                Toast.makeText(MainActivity.this, "Lista de sensores actualizada", Toast.LENGTH_SHORT).show();
-            }
+        btnSensores.setOnClickListener(v -> {
+            cargarSensores();
+            Toast.makeText(this, "Lista actualizada", Toast.LENGTH_SHORT).show();
         });
+
+        cargarSensores();
     }
+
+    private static final int MAX_TO_SHOW = 6;
 
     private void cargarSensores() {
         List<Sensor> lista = gestorSensores.getSensorList(Sensor.TYPE_ALL);
-        List<String> nombresSensores = new ArrayList<>();
 
-        for (Sensor sensor : lista) {
-            nombresSensores.add(sensor.getName());
-        }
+        sensores.clear();
+        int n = Math.min(MAX_TO_SHOW, lista.size());
+        sensores.addAll(lista.subList(0, n));
 
-        ArrayAdapter<String> adaptador = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                nombresSensores
-        );
-        listaSensores.setAdapter(adaptador);
+        adapter.notifyDataSetChanged();
     }
+
 }
